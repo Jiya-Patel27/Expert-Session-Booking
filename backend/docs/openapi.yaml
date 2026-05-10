@@ -1,0 +1,184 @@
+openapi: 3.0.3
+info:
+  title: Expert Session Booking API
+  version: 1.0.0
+  description: Backend API for expert discovery and session bookings.
+servers:
+  - url: http://localhost:5000/api
+tags:
+  - name: Health
+  - name: Auth
+  - name: Experts
+  - name: Bookings
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Service health check
+      responses:
+        '200':
+          description: Service is up
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterBody'
+      responses:
+        '201':
+          description: User registered
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginBody'
+      responses:
+        '200':
+          description: Login success
+  /experts:
+    get:
+      tags: [Experts]
+      summary: List experts with pagination and filters
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: category
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Expert list
+  /experts/{id}:
+    get:
+      tags: [Experts]
+      summary: Get expert detail with grouped slot availability
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Expert detail
+  /bookings:
+    post:
+      tags: [Bookings]
+      summary: Create booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreateBody'
+      responses:
+        '201':
+          description: Booking created
+        '409':
+          description: Slot already booked
+    get:
+      tags: [Bookings]
+      summary: Get bookings by email
+      parameters:
+        - in: query
+          name: email
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List bookings
+  /bookings/{id}/status:
+    patch:
+      tags: [Bookings]
+      summary: Update booking status (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingStatusBody'
+      responses:
+        '200':
+          description: Status updated
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RegisterBody:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+    LoginBody:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    BookingCreateBody:
+      type: object
+      required: [expertId, name, email, phone, date, timeSlot]
+      properties:
+        expertId:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        date:
+          type: string
+        timeSlot:
+          type: string
+        notes:
+          type: string
+    BookingStatusBody:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [Pending, Confirmed, Completed]
